@@ -19,23 +19,23 @@ pub fn decode(src: &[u8]) -> Vec<u8> {
 
     loop {
         flags >>= 1;
-        if flags & 0x100 == 0 {
+        if flags & 0b1_0000_0000 == 0 {
             if i >= src.len() {
                 break;
             }
-            flags = u16::from(src[i]) | 0xFF00;
+            flags = u16::from(src[i]) | 0b1111_1111_0000_0000;
             i += 1;
         }
         if i >= src.len() {
             break;
         }
 
-        if flags & 1 != 0 {
+        if flags & 0b1 != 0 {
             let b = src[i];
             i += 1;
             out.push(b);
             dict[dict_pos] = b;
-            dict_pos = (dict_pos + 1) & 0xFFF;
+            dict_pos = (dict_pos + 1) & 0b1111_1111_1111;
         } else {
             if i + 1 >= src.len() {
                 break;
@@ -43,13 +43,13 @@ pub fn decode(src: &[u8]) -> Vec<u8> {
             let offset = src[i] as usize;
             let b = src[i + 1] as usize;
             i += 2;
-            let pos = ((b & 0xF0) << 4) | offset;
-            let n = (b & 0xF) + 3;
+            let pos = ((b & 0b1111_0000) << 4) | offset;
+            let n = (b & 0b1111) + 3;
             for k in 0..n {
-                let byte = dict[(pos + k) & 0xFFF];
+                let byte = dict[(pos + k) & 0b1111_1111_1111];
                 out.push(byte);
                 dict[dict_pos] = byte;
-                dict_pos = (dict_pos + 1) & 0xFFF;
+                dict_pos = (dict_pos + 1) & 0b1111_1111_1111;
             }
         }
     }
@@ -75,12 +75,12 @@ pub fn encode(plain: &[u8]) -> Vec<u8> {
 
         let (mpos, mlen) = find_longest_match(&dict, dict_pos, plain, i);
         if mlen >= 3 {
-            out.push((mpos & 0xFF) as u8);
-            out.push((((mpos >> 4) & 0xF0) | (mlen - 3)) as u8);
+            out.push((mpos & 0b1111_1111) as u8);
+            out.push((((mpos >> 4) & 0b1111_0000) | (mlen - 3)) as u8);
             for k in 0..mlen {
                 let byte = plain[i + k];
                 dict[dict_pos] = byte;
-                dict_pos = (dict_pos + 1) & 0xFFF;
+                dict_pos = (dict_pos + 1) & 0b1111_1111_1111;
             }
             i += mlen;
         } else {
@@ -88,7 +88,7 @@ pub fn encode(plain: &[u8]) -> Vec<u8> {
             let byte = plain[i];
             out.push(byte);
             dict[dict_pos] = byte;
-            dict_pos = (dict_pos + 1) & 0xFFF;
+            dict_pos = (dict_pos + 1) & 0b1111_1111_1111;
             i += 1;
         }
 
@@ -123,12 +123,12 @@ fn find_longest_match(
         let mut dp = dict_pos;
         let mut len = 0usize;
         while len < max_len {
-            let b = tmp[(start + len) & 0xFFF];
+            let b = tmp[(start + len) & 0b1111_1111_1111];
             if b != plain[i + len] {
                 break;
             }
             tmp[dp] = b;
-            dp = (dp + 1) & 0xFFF;
+            dp = (dp + 1) & 0b1111_1111_1111;
             len += 1;
         }
         if len > best_len {
@@ -159,8 +159,8 @@ mod tests {
 
     #[test]
     fn decode_literals() {
-        // flag=0xFF → 8 literals: ABCDEFGH
-        let src = [0xFF, b'A', b'B', b'C', b'D', b'E', b'F', b'G', b'H'];
+        // flag=0b1111_1111 → 8 literals: ABCDEFGH
+        let src = [0b1111_1111, b'A', b'B', b'C', b'D', b'E', b'F', b'G', b'H'];
         assert_eq!(decode(&src), b"ABCDEFGH");
     }
 
