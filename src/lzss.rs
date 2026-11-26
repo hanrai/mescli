@@ -13,7 +13,7 @@ pub fn exceeds_old_engine_limit(decoded_len: usize) -> bool {
 pub fn decode(src: &[u8]) -> Vec<u8> {
     let mut dict = [0u8; 4096];
     let mut dict_pos = 4078usize;
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(OLD_ENGINE_MAX_DECODED);
     let mut i = 0usize;
     let mut flags = 0u16;
 
@@ -60,7 +60,7 @@ pub fn decode(src: &[u8]) -> Vec<u8> {
 pub fn encode(plain: &[u8]) -> Vec<u8> {
     let mut dict = [0u8; 4096];
     let mut dict_pos = 4078usize;
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(OLD_ENGINE_MAX_DECODED);
     let mut i = 0usize;
     let mut flag = 0u8;
     let mut flag_bits = 0u8;
