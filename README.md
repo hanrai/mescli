@@ -93,12 +93,12 @@ struct Insn {
 mescli list     <arc> [--filter GLOB]
 mescli extract  <arc> <name> [-o FILE|-] [--raw] [--compat-old]
 mescli compress <file|-> [-o FILE|-] [--compat-old]
-mescli decode   <arc> <name.mes> [-o FILE] [decode-opts]   # 未实现
-mescli decode   <file.mes> [-o FILE] [decode-opts]         # 未实现
+mescli decode   <arc> <name.mes> [-o FILE] [decode-opts…]
+mescli decode   <file.mes> [-o FILE] [decode-opts…]
 mescli batch    <arc> [-o DIR] [--only '*.MES']             # 未实现
 ```
 
-`decode-opts`（规划，均在完整 `decode_insns` 之后过滤）：
+骨架已实现：`0x0` / `0x11` / 其余 `UnknownCommand_<decimal>` + `print_explorer`。`decode-opts` 均**未实现**（规划，均在完整 `decode_insns` 之后过滤）：
 
 | 参数 | 定义 |
 |------|------|
@@ -140,7 +140,7 @@ src/
   main.rs      # clap
   arc.rs       # 目录表、按名查找、读区间
   lzss.rs      # DecodeArcMes 语义 + 贪心 encode
-  mes/         # 译码 + IR + printer / analysis（待加）
+  mes/         # 译码 + IR + printer（analysis 未加）
 ```
 
 参考实现：
@@ -157,4 +157,4 @@ src/
 
 **工作方式：** 一 [Issue](https://github.com/hanrai/mescli/issues/1) 一 Session；交接约定见 [`docs/SESSION_HANDOFF.md`](docs/SESSION_HANDOFF.md)。先打开本切片 Issue 的「范围 / 不做 / 出门标准 / 交接」，再读本 README 架构节。
 
-下一刀默认：[**#2 decode A 骨架 + CLI**](https://github.com/hanrai/mescli/issues/2)。有状态机忠实对齐 explorer，产出 `DecodedMes`；`print_explorer` 做兼容 diff；分析只滤 IR，不从文件中部起跑。不要把 IR 做成完整游戏语义模型；`0x9`/`0xA`/`0x12` 未决项不得臆造。不要改 Nanpa2Rebirth 除非用户明确要求。
+下一刀默认：[**#3 decode B Calculate**](https://github.com/hanrai/mescli/issues/3)。有状态机忠实对齐 explorer，产出 `DecodedMes`；`print_explorer` 做兼容 diff；分析只滤 IR，不从文件中部起跑。不要把 IR 做成完整游戏语义模型；`0x9`/`0xA`/`0x12` 未决项不得臆造。不要改 Nanpa2Rebirth 除非用户明确要求。

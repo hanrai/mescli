@@ -1,5 +1,6 @@
 mod arc;
 mod lzss;
+mod mes;
 
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -52,6 +53,16 @@ enum Commands {
         #[arg(long)]
         compat_old: bool,
     },
+    /// Decode MES bytes to explorer-compatible text (skeleton opcodes)
+    Decode {
+        /// `.mes` file, or `.ARC` when ENTRY is given
+        path: PathBuf,
+        /// ARC entry name; implies LZSS decompress first
+        entry: Option<String>,
+        /// Output path; omit or `-` for stdout
+        #[arg(short = 'o', long)]
+        output: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -89,7 +100,35 @@ fn run() -> anyhow::Result<()> {
             output,
             compat_old,
         } => cmd_compress(&input, output.as_deref(), compat_old),
+        Commands::Decode {
+            path,
+            entry,
+            output,
+        } => cmd_decode(&path, entry.as_deref(), output.as_deref()),
     }
+}
+
+fn cmd_decode(path: &Path, entry: Option<&str>, output: Option<&Path>) -> anyhow::Result<()> {
+    let bytes = match entry {
+        Some(name) => {
+            let entries = arc::read_entries(path)?;
+            let e = arc::find_entry(&entries, name).ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::NotFound,
+                    format!(
+                        "entry `{name}` not found (archive has {} entries)",
+                        entries.len()
+                    ),
+                )
+            })?;
+            let plain = lzss::decode(&arc::read_raw(path, e)?);
+            check_old_engine_limit(plain.len(), false)?;
+            plain
+        }
+        None => read_input(path)?,
+    };
+    let text = mes::print_explorer(&mes::decode_insns(&bytes)?);
+    write_output(output, text.as_bytes())
 }
 
 fn cmd_list(path: &Path, filter: Option<&str>) -> anyhow::Result<()> {
